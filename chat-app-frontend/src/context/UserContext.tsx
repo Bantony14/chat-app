@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useEffect } from "react";
 import axios from "axios";
+import { getUser } from "../Api/authAxios";
 
 type User = {
   id: string;
@@ -24,11 +25,9 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
   useEffect(() => {
     const getCurrentUser = async () => {
       try {
-        const res = await axios.get("/api/auth/me", {
-          withCredentials: true,
-        });
-
-        setUser(res.data.data);
+        const res = await getUser();
+        console.log("syxcvolidcmgj", res.data.user);
+        setUser(res.data.user);
       } catch (error) {
         setUser(null);
       } finally {

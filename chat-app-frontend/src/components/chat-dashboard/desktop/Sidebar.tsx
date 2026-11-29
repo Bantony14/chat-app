@@ -7,19 +7,14 @@ import {
   Sparkles,
   ChevronRight,
 } from "lucide-react";
+import { useUser } from "../../../context/UserContext";
 
 type NavItem = "chats" | "friends" | "settings";
 
-function Sidebar() {
+function Sidebar({ userDetails }: any) {
   const [activeTab, setActiveTab] = useState<NavItem>("chats");
 
   // Fake profile data for UI preview
-  const profile = {
-    name: "Alex Morgan",
-    username: "@alexmorgan",
-    status: "Online",
-    avatar: "https://i.pravatar.cc/150?img=12",
-  };
 
   // Sidebar navigation items
   const navigation = [
@@ -40,6 +35,8 @@ function Sidebar() {
       icon: Settings,
     },
   ];
+
+  console.log(userDetails);
 
   return (
     <aside className="w-[250px] h-dvh shrink-0 bg-[#FFF9EF] border-r-[3px] border-black flex flex-col p-5">
@@ -110,7 +107,7 @@ function Sidebar() {
           {/* Profile Avatar */}
           <div className="relative shrink-0">
             <img
-              src={profile.avatar}
+              src={userDetails?.avatar_secure_id}
               alt="Profile"
               className="w-11 h-11 rounded-full border-2 border-black object-cover"
             />
@@ -120,9 +117,13 @@ function Sidebar() {
 
           {/* Profile Details */}
           <div className="min-w-0 flex-1">
-            <h3 className="font-black text-sm truncate">{profile.name}</h3>
+            <h3 className="font-black text-sm truncate">
+              {userDetails?.fullname}
+            </h3>
 
-            <p className="text-xs text-gray-600 truncate">{profile.username}</p>
+            <p className="text-xs text-gray-600 truncate">
+              {userDetails?.username}
+            </p>
           </div>
 
           <UserRound size={18} strokeWidth={2.5} />

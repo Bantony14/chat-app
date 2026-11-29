@@ -51,9 +51,11 @@ function Login() {
       console.log("start try");
       const response = await loginUser(email, password);
       console.log(response);
+      console.log(response?.data?.user);
       setUser(response?.data?.user);
-      showToast(response.data.message, "success");
       navigate("/chat-dashboard", { replace: true });
+      console.log("end");
+      // showToast(response.data.message, "success");
     } catch (err) {
       if (axios.isAxiosError(err)) {
         showToast(

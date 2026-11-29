@@ -193,7 +193,7 @@ export const loginUser = async (
 
     // 2. Find user
     const userResult = await pool.query(
-      `SELECT id, fullname, username, email, password
+      `SELECT id, fullname, username, email, password,avatar_secure_id
        FROM users
        WHERE email = $1`,
       [email],
@@ -222,7 +222,7 @@ export const loginUser = async (
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
       sameSite: "none",
-      maxAge: 15 * 60 * 1000,
+      maxAge: 7 * 24 * 60 * 60 * 1000,
       path: "/",
     });
 
@@ -235,6 +235,7 @@ export const loginUser = async (
         fullname: user.fullname,
         username: user.username,
         email: user.email,
+        avatar_secure_id: user.avatar_secure_id,
       },
     });
   } catch (error) {
@@ -255,7 +256,7 @@ export const getUser = async (
     }
 
     const result = await pool.query(
-      `SELECT id, fullname, username, email
+      `SELECT id, fullname, username, email,avatar_secure_id
        FROM users
        WHERE id = $1`,
       [userId],
@@ -264,6 +265,8 @@ export const getUser = async (
     if (result.rows.length === 0) {
       next(new AppError("User not found", 404));
     }
+
+    console.log(result.rows[0]);
 
     res.status(200).json({
       success: true,

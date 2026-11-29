@@ -11,6 +11,8 @@ import { useUser } from "../context/UserContext";
 function ChatDashboard() {
   const { user } = useUser();
   const [chatList, setChatList] = useState("");
+
+  console.log("chat user", user);
   return (
     <main className="h-dvh w-full bg-[#FFF9EF] overflow-hidden">
       {/* ================= DESKTOP + TABLET DASHBOARD ================= */}

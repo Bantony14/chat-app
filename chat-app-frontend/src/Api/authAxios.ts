@@ -19,3 +19,7 @@ export const verifyOtp = (email: string, otp: string) => {
 export const loginUser = (email: string, password: string) => {
   return API.post("/login", { email, password });
 };
+
+export const getUser = () => {
+  return API.get("/get-user");
+};
