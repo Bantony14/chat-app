@@ -147,7 +147,7 @@ export const getMessage = async (
     try {
       await client.query(`BEGIN`);
       allMsg = await client.query(
-        `SELECT sender_id,message,created_at,seen,seen_at FROM conversation_history WHERE chat_id = $1 ORDER BY created_at DESC`,
+        `SELECT sender_id,message,created_at,seen,seen_at FROM conversation_history WHERE chat_id = $1 ORDER BY created_at ASC`,
         [conversation_id],
       );
 

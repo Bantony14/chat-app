@@ -115,6 +115,36 @@ function MobileChatWindow({ chat, setChatWindowTrigger }: ChatWindowProps) {
     });
   };
 
+  // ================= Heading for chat ==========================
+
+  const getDateKey = (dateString: string) => {
+    const date = new Date(dateString);
+
+    return `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
+  };
+
+  const getDateLabel = (dateString: string) => {
+    const date = new Date(dateString);
+
+    const today = new Date();
+    const yesterday = new Date();
+    yesterday.setDate(today.getDate() - 1);
+
+    if (getDateKey(dateString) === getDateKey(today.toISOString())) {
+      return "TODAY";
+    }
+
+    if (getDateKey(dateString) === getDateKey(yesterday.toISOString())) {
+      return "YESTERDAY";
+    }
+
+    return date.toLocaleDateString("en-IN", {
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+    });
+  };
+
   return (
     <section className="flex flex-col flex-1 min-w-0 h-full bg-[#FFF9EF]">
       {/* ================= CHAT HEADER ================= */}
@@ -179,12 +209,6 @@ function MobileChatWindow({ chat, setChatWindowTrigger }: ChatWindowProps) {
       {/* ================= MESSAGE AREA ================= */}
 
       <main className="flex-1 min-h-0 overflow-y-auto chat-scrollbar px-4 md:px-8 py-6">
-        <div className="flex items-center justify-center mb-7">
-          <span className="px-4 py-1.5 bg-white border-2 border-black rounded-full text-[10px] font-black tracking-wider">
-            TODAY
-          </span>
-        </div>
-
         <div className="max-w-4xl mx-auto flex flex-col gap-5">
           {isLoading
             ? Array.from({ length: 6 }).map((_, index) => (
@@ -204,57 +228,76 @@ function MobileChatWindow({ chat, setChatWindowTrigger }: ChatWindowProps) {
             : messages.map((msg, index) => {
                 const isMine = msg.sender_id === user?.id;
 
+                const currentDate = getDateKey(msg.created_at);
+
+                const previousDate =
+                  index > 0 ? getDateKey(messages[index - 1].created_at) : null;
+
+                const showDate = currentDate !== previousDate;
+
                 return (
                   <div
                     key={`${msg.sender_id}-${msg.created_at}-${index}`}
-                    className={`flex ${
-                      isMine ? "justify-end" : "justify-start"
-                    }`}
+                    className="flex flex-col gap-5"
                   >
-                    {!isMine && (
-                      <div className="flex items-end gap-2 max-w-[85%] md:max-w-[70%]">
-                        <img
-                          src={chat.avatar_secure_id}
-                          alt=""
-                          className="w-7 h-7 rounded-full border-2 border-black object-cover shrink-0"
-                        />
+                    {showDate && (
+                      <div className="flex items-center justify-center">
+                        <span className="px-4 py-1.5 bg-white border-2 border-black rounded-full text-[10px] font-black tracking-wider">
+                          {getDateLabel(msg.created_at)}
+                        </span>
+                      </div>
+                    )}
 
-                        <div>
-                          <div className="bg-white border-2 border-black rounded-2xl rounded-bl-sm px-4 py-3 shadow-[3px_3px_0px_#000]">
-                            <p className="text-sm font-medium leading-relaxed break-words">
+                    <div
+                      className={`flex ${
+                        isMine ? "justify-end" : "justify-start"
+                      }`}
+                    >
+                      {!isMine && (
+                        <div className="flex items-end gap-2 max-w-[85%] md:max-w-[70%]">
+                          <img
+                            src={chat.avatar_secure_id}
+                            alt=""
+                            className="w-7 h-7 rounded-full border-2 border-black object-cover shrink-0"
+                          />
+
+                          <div>
+                            <div className="bg-white border-2 border-black rounded-2xl rounded-bl-sm px-4 py-3 shadow-[3px_3px_0px_#000]">
+                              <p className="text-sm font-medium leading-relaxed break-words">
+                                {msg.message}
+                              </p>
+                            </div>
+
+                            <p className="text-[10px] font-semibold text-gray-500 mt-2 ml-1">
+                              {formatTime(msg.created_at)}
+                            </p>
+                          </div>
+                        </div>
+                      )}
+
+                      {isMine && (
+                        <div className="max-w-[85%] md:max-w-[70%]">
+                          <div className="bg-[#C5F46A] border-2 border-black rounded-2xl rounded-br-sm px-4 py-3 shadow-[3px_3px_0px_#000]">
+                            <p className="text-sm font-semibold leading-relaxed break-words">
                               {msg.message}
                             </p>
                           </div>
 
-                          <p className="text-[10px] font-semibold text-gray-500 mt-2 ml-1">
-                            {formatTime(msg.created_at)}
-                          </p>
-                        </div>
-                      </div>
-                    )}
+                          <div className="flex items-center justify-end gap-1 mt-2 mr-1">
+                            <span className="text-[10px] font-semibold text-gray-500">
+                              {formatTime(msg.created_at)}
+                            </span>
 
-                    {isMine && (
-                      <div className="max-w-[85%] md:max-w-[70%]">
-                        <div className="bg-[#C5F46A] border-2 border-black rounded-2xl rounded-br-sm px-4 py-3 shadow-[3px_3px_0px_#000]">
-                          <p className="text-sm font-semibold leading-relaxed break-words">
-                            {msg.message}
-                          </p>
+                            <CheckCheck
+                              size={14}
+                              className={
+                                msg.seen ? "text-blue-600" : "text-gray-400"
+                              }
+                            />
+                          </div>
                         </div>
-
-                        <div className="flex items-center justify-end gap-1 mt-2 mr-1">
-                          <span className="text-[10px] font-semibold text-gray-500">
-                            {formatTime(msg.created_at)}
-                          </span>
-
-                          <CheckCheck
-                            size={14}
-                            className={
-                              msg.seen ? "text-blue-600" : "text-gray-400"
-                            }
-                          />
-                        </div>
-                      </div>
-                    )}
+                      )}
+                    </div>
                   </div>
                 );
               })}

@@ -17,7 +17,7 @@ type NavItem = "chats" | "friends" | "settings";
 
 function Sidebar({ userDetails }: any) {
   const [activeTab, setActiveTab] = useState<NavItem>("chats");
-  const { setUser } = useUser();
+  const { setUser, user } = useUser();
   const navigate = useNavigate();
   const { showToast } = useToast();
 
@@ -127,7 +127,7 @@ function Sidebar({ userDetails }: any) {
           {/* Profile Avatar */}
           <div className="relative shrink-0">
             <img
-              src={userDetails?.avatar_secure_id}
+              src={user?.avatar_secure_id}
               alt="Profile"
               className="w-11 h-11 rounded-full border-2 border-black object-cover"
             />
@@ -137,13 +137,9 @@ function Sidebar({ userDetails }: any) {
 
           {/* Profile Details */}
           <div className="min-w-0 flex-1">
-            <h3 className="font-black text-sm truncate">
-              {userDetails?.fullname}
-            </h3>
+            <h3 className="font-black text-sm truncate">{user?.fullname}</h3>
 
-            <p className="text-xs text-gray-600 truncate">
-              {userDetails?.username}
-            </p>
+            <p className="text-xs text-gray-600 truncate">{user?.username}</p>
           </div>
 
           <UserRound size={18} strokeWidth={2.5} />
