@@ -23,3 +23,7 @@ export const loginUser = (email: string, password: string) => {
 export const getUser = () => {
   return API.get("/get-user");
 };
+
+export const get_Conversation_List = (sender_id) => {
+  return API.get("/get-conversation-list", { sender_id });
+};

@@ -1,33 +1,29 @@
 import { useMemo, useState } from "react";
-import {
-  Search,
-  Plus,
-  CheckCheck,
-  MessageCircle,
-  SlidersHorizontal,
-} from "lucide-react";
+import { Search, MessageCircle, SlidersHorizontal } from "lucide-react";
 
-import { chatUsers, type ChatUser } from "../desktop/ChatList";
+import type { ChatUser } from "../desktop/ChatList";
 
 type MobileChatListProps = {
-  onSelectChat: (chatId: number) => void;
+  chatList: ChatUser[];
+  onSelectChat: (chatId: string) => void;
 };
 
-function MobileChatList({ onSelectChat }: MobileChatListProps) {
+function MobileChatList({ chatList, onSelectChat }: MobileChatListProps) {
   const [search, setSearch] = useState("");
   const [activeFilter, setActiveFilter] = useState<"all" | "unread">("all");
 
   const filteredChats = useMemo(() => {
-    return chatUsers.filter((chat) => {
+    return chatList.filter((chat) => {
       const matchesSearch =
-        chat.name.toLowerCase().includes(search.toLowerCase()) ||
+        chat.fullname.toLowerCase().includes(search.toLowerCase()) ||
         chat.username.toLowerCase().includes(search.toLowerCase());
 
-      const matchesFilter = activeFilter === "all" || chat.unread > 0;
+      const matchesFilter =
+        activeFilter === "all" || Number(chat.unread_count) > 0;
 
       return matchesSearch && matchesFilter;
     });
-  }, [search, activeFilter]);
+  }, [chatList, search, activeFilter]);
 
   return (
     <section className="flex flex-col flex-1 min-h-0 w-full bg-[#FFF9EF]">
@@ -95,61 +91,67 @@ function MobileChatList({ onSelectChat }: MobileChatListProps) {
 
         {filteredChats.length > 0 ? (
           <div className="space-y-3">
-            {filteredChats.map((chat: ChatUser) => (
-              <button
-                key={chat.id}
-                type="button"
-                onClick={() => onSelectChat(chat.id)}
-                className="w-full flex items-center gap-3 p-3 bg-white border-2 border-black rounded-xl text-left shadow-[3px_3px_0px_#000] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none transition-all"
-              >
-                {/* AVATAR */}
-                <div className="relative shrink-0">
-                  <img
-                    src={chat.avatar}
-                    alt={chat.name}
-                    className="w-12 h-12 rounded-full border-2 border-black object-cover"
-                  />
+            {filteredChats.map((chat) => {
+              const unread = Number(chat.unread_count);
 
-                  {chat.online && (
-                    <span className="absolute bottom-0 right-0 w-3.5 h-3.5 bg-[#C5F46A] border-2 border-black rounded-full" />
-                  )}
-                </div>
+              const chatTime = new Date(chat.created_at).toLocaleTimeString(
+                "en-IN",
+                {
+                  hour: "2-digit",
+                  minute: "2-digit",
+                },
+              );
 
-                {/* DETAILS */}
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center justify-between gap-2">
-                    <h3 className="font-black text-sm truncate">{chat.name}</h3>
-
-                    <span className="text-[10px] font-bold text-gray-500 shrink-0">
-                      {chat.time}
-                    </span>
+              return (
+                <button
+                  key={chat.user_id}
+                  type="button"
+                  onClick={() => onSelectChat(chat.user_id)}
+                  className="w-full flex items-center gap-3 p-3 bg-white border-2 border-black rounded-xl text-left shadow-[3px_3px_0px_#000] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none transition-all"
+                >
+                  {/* AVATAR */}
+                  <div className="relative shrink-0">
+                    <img
+                      src="https://i.pravatar.cc/150?img=12"
+                      alt={chat.fullname}
+                      className="w-12 h-12 rounded-full border-2 border-black object-cover"
+                    />
                   </div>
 
-                  <div className="flex items-center justify-between gap-2 mt-1">
-                    <p className="flex items-center gap-1 text-xs text-gray-600 truncate">
-                      {chat.isRead && (
-                        <CheckCheck
-                          size={15}
-                          className="shrink-0 text-blue-600"
-                        />
-                      )}
-                      <span className="truncate">{chat.message}</span>
-                    </p>
+                  {/* DETAILS */}
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="font-black text-sm truncate">
+                        {chat.fullname}
+                      </h3>
 
-                    {chat.unread > 0 && (
-                      <span className="w-5 h-5 shrink-0 bg-[#FF806B] border border-black rounded-full flex items-center justify-center text-[10px] font-black">
-                        {chat.unread}
+                      <span className="text-[10px] font-bold text-gray-500 shrink-0">
+                        {chatTime}
                       </span>
-                    )}
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2 mt-1">
+                      <p className="text-xs text-gray-600 truncate">
+                        {chat.message}
+                      </p>
+
+                      {unread > 0 && (
+                        <span className="w-5 h-5 shrink-0 bg-[#FF806B] border border-black rounded-full flex items-center justify-center text-[10px] font-black">
+                          {unread}
+                        </span>
+                      )}
+                    </div>
                   </div>
-                </div>
-              </button>
-            ))}
+                </button>
+              );
+            })}
           </div>
         ) : (
           <div className="flex flex-col items-center justify-center py-14 text-center">
             <MessageCircle size={36} className="text-gray-400 mb-3" />
+
             <p className="font-black">No conversations found</p>
+
             <p className="text-xs text-gray-500 mt-1">Try another search.</p>
           </div>
         )}

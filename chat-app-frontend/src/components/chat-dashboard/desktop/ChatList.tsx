@@ -1,142 +1,43 @@
 import { useMemo, useState } from "react";
-import {
-  Search,
-  Plus,
-  MoreHorizontal,
-  CheckCheck,
-  MessageCircle,
-} from "lucide-react";
-
-// ================= TYPES =================
+import { Search, Plus, MoreHorizontal, MessageCircle } from "lucide-react";
 
 export type ChatUser = {
-  id: number;
-  name: string;
+  user_id: string;
+  fullname: string;
   username: string;
-  avatar: string;
+  avatar_secure_id: string | null;
   message: string;
-  time: string;
-  unread: number;
-  online: boolean;
-  isRead: boolean;
+  created_at: string;
+  unread_count: number | string;
 };
 
-// ================= FAKE CHAT DATA =================
+type ChatListProps = {
+  chatList: ChatUser[];
+};
 
-export const chatUsers: ChatUser[] = [
-  {
-    id: 1,
-    name: "Olivia Smith",
-    username: "@oliviasmith",
-    avatar: "https://i.pravatar.cc/150?img=47",
-    message: "That sounds like a great idea!",
-    time: "2:45 PM",
-    unread: 3,
-    online: true,
-    isRead: false,
-  },
-  {
-    id: 2,
-    name: "Noah Williams",
-    username: "@noahw",
-    avatar: "https://i.pravatar.cc/150?img=12",
-    message: "Are we meeting tomorrow?",
-    time: "1:30 PM",
-    unread: 0,
-    online: true,
-    isRead: true,
-  },
-  {
-    id: 3,
-    name: "Emma Johnson",
-    username: "@emmaj",
-    avatar: "https://i.pravatar.cc/150?img=44",
-    message: "Sent you the photos 📸",
-    time: "12:15 PM",
-    unread: 2,
-    online: false,
-    isRead: false,
-  },
-  {
-    id: 4,
-    name: "Liam Brown",
-    username: "@liambrown",
-    avatar: "https://i.pravatar.cc/150?img=13",
-    message: "Haha that's funny 😂",
-    time: "11:20 AM",
-    unread: 0,
-    online: false,
-    isRead: true,
-  },
-  {
-    id: 5,
-    name: "Sophia Davis",
-    username: "@sophiad",
-    avatar: "https://i.pravatar.cc/150?img=45",
-    message: "Thank you so much!",
-    time: "Yesterday",
-    unread: 0,
-    online: true,
-    isRead: true,
-  },
-  {
-    id: 6,
-    name: "James Wilson",
-    username: "@jamesw",
-    avatar: "https://i.pravatar.cc/150?img=14",
-    message: "Let's catch up soon.",
-    time: "Yesterday",
-    unread: 1,
-    online: false,
-    isRead: false,
-  },
-  {
-    id: 1,
-    name: "Olivia Smith",
-    username: "@oliviasmith",
-    avatar: "https://i.pravatar.cc/150?img=47",
-    message: "That sounds like a great idea!",
-    time: "2:45 PM",
-    unread: 3,
-    online: true,
-    isRead: false,
-  },
-  {
-    id: 1,
-    name: "Olivia Smith",
-    username: "@oliviasmith",
-    avatar: "https://i.pravatar.cc/150?img=47",
-    message: "That sounds like a great idea!",
-    time: "2:45 PM",
-    unread: 3,
-    online: true,
-    isRead: false,
-  },
-];
-
-// ================= CHAT LIST COMPONENT =================
-
-function ChatList() {
+function ChatList({ chatList, setChatWindowUser }: ChatListProps) {
   const [search, setSearch] = useState("");
   const [activeFilter, setActiveFilter] = useState<"all" | "unread">("all");
-  const [selectedChat, setSelectedChat] = useState<number>(0);
+  const [selectedChat, setSelectedChat] = useState<string | null>(null);
 
-  // Search and filter conversations
+  console.log("chatlouist:", chatList);
+
   const filteredChats = useMemo(() => {
-    return chatUsers.filter((chat) => {
+    return chatList.filter((chat) => {
       const matchesSearch =
-        chat.name.toLowerCase().includes(search.toLowerCase()) ||
+        chat.fullname.toLowerCase().includes(search.toLowerCase()) ||
         chat.username.toLowerCase().includes(search.toLowerCase());
 
-      const matchesFilter = activeFilter === "all" || chat.unread > 0;
+      const matchesFilter =
+        activeFilter === "all" || Number(chat.unread_count) > 0;
 
       return matchesSearch && matchesFilter;
     });
-  }, [search, activeFilter]);
+  }, [chatList, search, activeFilter]);
 
   return (
     <section className="w-full md:w-[320px] lg:w-[350px] h-full shrink-0 bg-[#FFF9EF] border-r-[3px] border-black flex flex-col">
-      {/* ================= HEADER ================= */}
+      {/* HEADER */}
 
       <div className="px-5 pt-6 pb-4 shrink-0">
         <div className="flex items-center justify-between mb-5">
@@ -148,7 +49,6 @@ function ChatList() {
             </p>
           </div>
 
-          {/* New Message Button */}
           <button
             type="button"
             aria-label="New message"
@@ -158,7 +58,7 @@ function ChatList() {
           </button>
         </div>
 
-        {/* ================= SEARCH ================= */}
+        {/* SEARCH */}
 
         <div className="relative">
           <Search
@@ -175,7 +75,7 @@ function ChatList() {
           />
         </div>
 
-        {/* ================= FILTERS ================= */}
+        {/* FILTERS */}
 
         <div className="flex items-center gap-3 mt-5">
           <button
@@ -204,7 +104,7 @@ function ChatList() {
         </div>
       </div>
 
-      {/* ================= CONVERSATION LIST ================= */}
+      {/* CONVERSATION LIST */}
 
       <div className="flex-1 min-h-0 overflow-y-auto chat-scrollbar px-3 pb-4">
         <div className="flex items-center justify-between px-2 py-3">
@@ -224,61 +124,62 @@ function ChatList() {
         {filteredChats.length > 0 ? (
           <div className="space-y-2">
             {filteredChats.map((chat) => {
-              const isActive = selectedChat === chat.id;
+              const isActive = selectedChat === chat.user_id;
+              const unread = Number(chat.unread_count);
+
+              const chatTime = new Date(chat.created_at).toLocaleTimeString(
+                "en-IN",
+                {
+                  hour: "2-digit",
+                  minute: "2-digit",
+                },
+              );
 
               return (
                 <button
-                  key={chat.id}
+                  key={chat.user_id}
                   type="button"
-                  onClick={() => setSelectedChat(chat.id)}
+                  onClick={() => {
+                    setSelectedChat(chat.user_id);
+                    setChatWindowUser(chat);
+                  }}
                   className={`w-full flex items-center gap-3 p-3 rounded-xl border-2 text-left transition-all ${
                     isActive
                       ? "bg-[#C5F46A] border-black shadow-[4px_4px_0px_#000]"
                       : "border-transparent hover:bg-white hover:border-black"
                   }`}
                 >
-                  {/* ================= AVATAR ================= */}
+                  {/* AVATAR */}
 
                   <div className="relative shrink-0">
                     <img
-                      src={chat.avatar}
-                      alt={chat.name}
+                      src="https://i.pravatar.cc/150?img=12"
+                      alt={chat.fullname}
                       className="w-12 h-12 rounded-full border-2 border-black object-cover"
                     />
-
-                    {chat.online && (
-                      <span className="absolute bottom-0 right-0 w-3.5 h-3.5 bg-[#C5F46A] border-2 border-black rounded-full" />
-                    )}
                   </div>
 
-                  {/* ================= CHAT DETAILS ================= */}
+                  {/* CHAT DETAILS */}
 
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between gap-2">
                       <h3 className="font-black text-sm truncate">
-                        {chat.name}
+                        {chat.fullname}
                       </h3>
 
                       <span className="text-[10px] font-bold text-gray-600 shrink-0">
-                        {chat.time}
+                        {chatTime}
                       </span>
                     </div>
 
                     <div className="flex items-center justify-between gap-2 mt-1">
-                      <p className="text-xs text-gray-700 truncate flex items-center gap-1">
-                        {chat.isRead && (
-                          <CheckCheck
-                            size={15}
-                            className="shrink-0 text-blue-600"
-                          />
-                        )}
-
+                      <p className="text-xs text-gray-700 truncate">
                         {chat.message}
                       </p>
 
-                      {chat.unread > 0 && (
+                      {unread > 0 && (
                         <span className="w-5 h-5 shrink-0 bg-[#FF806B] border border-black rounded-full flex items-center justify-center text-[10px] font-black">
-                          {chat.unread}
+                          {unread}
                         </span>
                       )}
                     </div>
@@ -288,8 +189,6 @@ function ChatList() {
             })}
           </div>
         ) : (
-          /* ================= EMPTY SEARCH STATE ================= */
-
           <div className="flex flex-col items-center justify-center py-12 text-center">
             <MessageCircle size={35} className="text-gray-400 mb-3" />
 

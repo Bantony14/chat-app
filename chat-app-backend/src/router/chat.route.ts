@@ -9,7 +9,7 @@ import {
 const chatRouter = express.Router();
 
 chatRouter.post("/send-message", sendMessage);
-chatRouter.get("/get-conversation-list", getConversationList);
+chatRouter.get("/get-conversation-list/:sender_id", getConversationList);
 chatRouter.get("/get-message", getMessage);
 
 export default chatRouter;

@@ -10,100 +10,106 @@ import {
   CheckCheck,
 } from "lucide-react";
 
+import { get_message } from "../../../Api/chatAxios";
+import { useUser } from "../../../context/UserContext";
+
 // ================= TYPES =================
 
 type Message = {
-  id: number;
-  text: string;
-  time: string;
-  sender: "me" | "friend";
+  sender_id: string;
+  message: string;
+  created_at: string;
+  seen: boolean;
+  seen_at: string | null;
 };
 
-// ================= FAKE USER DATA =================
-
-const friend = {
-  name: "Olivia Smith",
-  username: "@oliviasmith",
-  avatar: "https://i.pravatar.cc/150?img=47",
-  status: "Online",
+type ChatWindowProps = {
+  chatId: string;
 };
-
-// ================= FAKE MESSAGES =================
-
-const initialMessages: Message[] = [
-  {
-    id: 1,
-    text: "Hey! How are you doing?",
-    time: "10:30 AM",
-    sender: "friend",
-  },
-  {
-    id: 2,
-    text: "I'm doing great! What about you?",
-    time: "10:32 AM",
-    sender: "me",
-  },
-  {
-    id: 3,
-    text: "Pretty good. Are you free this weekend?",
-    time: "10:34 AM",
-    sender: "friend",
-  },
-  {
-    id: 4,
-    text: "Yes! What's the plan?",
-    time: "10:35 AM",
-    sender: "me",
-  },
-  {
-    id: 5,
-    text: "I was thinking we could go somewhere and hang out.",
-    time: "10:36 AM",
-    sender: "friend",
-  },
-  {
-    id: 6,
-    text: "That sounds like a great idea! 😄",
-    time: "10:38 AM",
-    sender: "me",
-  },
-];
 
 // ================= CHAT WINDOW =================
 
-function ChatWindow() {
-  const [messages, setMessages] = useState<Message[]>(initialMessages);
+function ChatWindow({ chat }: ChatWindowProps) {
+  const { user } = useUser();
+  console.log(chat);
+
+  const [messages, setMessages] = useState<Message[]>([]);
   const [message, setMessage] = useState("");
+  const [isLoading, setIsLoading] = useState(true);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  // Scroll to latest message whenever messages change
-  useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({
-      behavior: "smooth",
-    });
-  }, [messages]);
+  // ================= FETCH MESSAGES =================
 
-  // Send message (UI demo only)
+  useEffect(() => {
+    let isMounted = true;
+
+    const fetchMessages = async () => {
+      try {
+        setIsLoading(true);
+        setMessages([]);
+
+        const response = await get_message(chat.chat_id, user?.id);
+
+        if (isMounted && response.data.success) {
+          setMessages(response.data.allMsg || []);
+        }
+      } catch (error) {
+        console.error("Failed to fetch messages:", error);
+      } finally {
+        if (isMounted) {
+          setIsLoading(false);
+        }
+      }
+    };
+
+    if (chat.chat_id && user?.id) {
+      fetchMessages();
+    }
+
+    return () => {
+      isMounted = false;
+    };
+  }, [chat, user?.id]);
+
+  // ================= SCROLL TO LATEST MESSAGE =================
+
+  useEffect(() => {
+    if (!isLoading) {
+      messagesEndRef.current?.scrollIntoView({
+        behavior: "smooth",
+      });
+    }
+  }, [messages, isLoading]);
+
+  // ================= SEND MESSAGE (UI ONLY) =================
+
   const handleSendMessage = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
     const trimmedMessage = message.trim();
 
-    if (!trimmedMessage) return;
+    if (!trimmedMessage || !user?.id) return;
 
     const newMessage: Message = {
-      id: Date.now(),
-      text: trimmedMessage,
-      time: new Date().toLocaleTimeString([], {
-        hour: "2-digit",
-        minute: "2-digit",
-      }),
-      sender: "me",
+      sender_id: user.id,
+      message: trimmedMessage,
+      created_at: new Date().toISOString(),
+      seen: false,
+      seen_at: null,
     };
 
     setMessages((prev) => [...prev, newMessage]);
     setMessage("");
+  };
+
+  // ================= FORMAT TIME =================
+
+  const formatTime = (date: string) => {
+    return new Date(date).toLocaleTimeString("en-IN", {
+      hour: "2-digit",
+      minute: "2-digit",
+    });
   };
 
   return (
@@ -111,9 +117,7 @@ function ChatWindow() {
       {/* ================= CHAT HEADER ================= */}
 
       <header className="h-[76px] shrink-0 px-4 md:px-6 flex items-center justify-between border-b-[3px] border-black bg-white">
-        {/* Friend Details */}
         <div className="flex items-center gap-3 min-w-0">
-          {/* Mobile Back Button */}
           <button
             type="button"
             aria-label="Back to chats"
@@ -124,8 +128,8 @@ function ChatWindow() {
 
           <div className="relative shrink-0">
             <img
-              src={friend.avatar}
-              alt={friend.name}
+              src={chat.avatar_secure_id}
+              alt="Friend"
               className="w-11 h-11 rounded-full border-2 border-black object-cover"
             />
 
@@ -134,32 +138,28 @@ function ChatWindow() {
 
           <div className="min-w-0">
             <h2 className="font-black text-base md:text-lg truncate">
-              {friend.name}
+              {chat.fullname}
             </h2>
-
-            <p className="text-xs font-semibold text-green-700">
-              {friend.status}
-            </p>
+            {/* <p className="text-xs font-semibold text-green-700">Online</p> */}
           </div>
         </div>
 
-        {/* Header Actions */}
         <div className="flex items-center gap-1 sm:gap-3">
-          <button
+          {/* <button
             type="button"
             aria-label="Voice call"
             className="w-10 h-10 flex items-center justify-center rounded-xl hover:bg-[#C5F46A] transition-colors"
           >
             <Phone size={20} />
-          </button>
+          </button> */}
 
-          <button
+          {/* <button
             type="button"
             aria-label="Video call"
             className="w-10 h-10 flex items-center justify-center rounded-xl hover:bg-[#B69AFF] transition-colors"
           >
             <Video size={21} />
-          </button>
+          </button> */}
 
           <button
             type="button"
@@ -174,53 +174,71 @@ function ChatWindow() {
       {/* ================= MESSAGE AREA ================= */}
 
       <div className="flex-1 min-h-0 overflow-y-auto chat-scrollbar px-4 md:px-8 py-6">
-        {/* Date Separator */}
         <div className="flex items-center justify-center mb-7">
           <span className="bg-white border-2 border-black rounded-full px-4 py-1 text-xs font-black shadow-[2px_2px_0px_#000]">
             TODAY
           </span>
         </div>
 
-        {/* Messages */}
         <div className="max-w-4xl mx-auto space-y-5">
-          {messages.map((msg) => {
-            const isMine = msg.sender === "me";
-
-            return (
-              <div
-                key={msg.id}
-                className={`flex ${isMine ? "justify-end" : "justify-start"}`}
-              >
+          {isLoading
+            ? Array.from({ length: 6 }).map((_, index) => (
                 <div
-                  className={`max-w-[85%] sm:max-w-[70%] flex flex-col ${
-                    isMine ? "items-end" : "items-start"
+                  key={index}
+                  className={`flex ${
+                    index % 2 === 0 ? "justify-start" : "justify-end"
                   }`}
                 >
-                  {/* Message Bubble */}
                   <div
-                    className={`px-4 py-3 border-2 border-black rounded-2xl text-sm sm:text-base font-medium leading-relaxed break-words ${
-                      isMine
-                        ? "bg-[#C5F46A] rounded-br-sm shadow-[3px_3px_0px_#000]"
-                        : "bg-white rounded-bl-sm shadow-[3px_3px_0px_#000]"
+                    className={`h-12 rounded-2xl animate-pulse border-2 border-black/10 ${
+                      index % 2 === 0 ? "w-48 bg-white" : "w-56 bg-[#C5F46A]/50"
+                    }`}
+                  />
+                </div>
+              ))
+            : messages.map((msg, index) => {
+                const isMine = msg.sender_id === user?.id;
+
+                return (
+                  <div
+                    key={`${msg.sender_id}-${msg.created_at}-${index}`}
+                    className={`flex ${
+                      isMine ? "justify-end" : "justify-start"
                     }`}
                   >
-                    {msg.text}
-                  </div>
+                    <div
+                      className={`max-w-[85%] sm:max-w-[70%] flex flex-col ${
+                        isMine ? "items-end" : "items-start"
+                      }`}
+                    >
+                      <div
+                        className={`px-4 py-3 border-2 border-black rounded-2xl text-sm sm:text-base font-medium leading-relaxed break-words ${
+                          isMine
+                            ? "bg-[#C5F46A] rounded-br-sm shadow-[3px_3px_0px_#000]"
+                            : "bg-white rounded-bl-sm shadow-[3px_3px_0px_#000]"
+                        }`}
+                      >
+                        {msg.message}
+                      </div>
 
-                  {/* Message Time */}
-                  <div className="flex items-center gap-1 mt-2 px-1">
-                    <span className="text-[11px] font-semibold text-gray-500">
-                      {msg.time}
-                    </span>
+                      <div className="flex items-center gap-1 mt-2 px-1">
+                        <span className="text-[11px] font-semibold text-gray-500">
+                          {formatTime(msg.created_at)}
+                        </span>
 
-                    {isMine && (
-                      <CheckCheck size={15} className="text-blue-600" />
-                    )}
+                        {isMine && (
+                          <CheckCheck
+                            size={15}
+                            className={
+                              msg.seen ? "text-blue-600" : "text-gray-400"
+                            }
+                          />
+                        )}
+                      </div>
+                    </div>
                   </div>
-                </div>
-              </div>
-            );
-          })}
+                );
+              })}
 
           <div ref={messagesEndRef} />
         </div>
@@ -233,15 +251,10 @@ function ChatWindow() {
           onSubmit={handleSendMessage}
           className="max-w-4xl mx-auto flex items-center gap-2 sm:gap-3"
         >
-          {/* Attachment - UI only */}
-          <div
-            className="hidden sm:flex w-11 h-11 shrink-0 items-center justify-center rounded-xl hover:bg-gray-100"
-            aria-label="Attachment"
-          >
+          <div className="hidden sm:flex w-11 h-11 shrink-0 items-center justify-center rounded-xl hover:bg-gray-100">
             <Paperclip size={21} />
           </div>
 
-          {/* Message Input */}
           <div className="flex-1 min-w-0 relative">
             <input
               type="text"
@@ -257,7 +270,6 @@ function ChatWindow() {
             />
           </div>
 
-          {/* Send Button */}
           <button
             type="submit"
             disabled={!message.trim()}

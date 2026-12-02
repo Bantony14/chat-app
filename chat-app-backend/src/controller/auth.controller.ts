@@ -266,8 +266,6 @@ export const getUser = async (
       next(new AppError("User not found", 404));
     }
 
-    console.log(result.rows[0]);
-
     res.status(200).json({
       success: true,
       user: result.rows[0],

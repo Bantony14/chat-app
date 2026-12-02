@@ -1,6 +1,7 @@
 import type { Response, Request, NextFunction } from "express";
 import pool from "../config/db.connect.js";
 import { AppError } from "../utlis/AppError.js";
+import { compare } from "bcrypt";
 
 export const sendMessage = async (
   req: Request,
@@ -65,43 +66,62 @@ export const getConversationList = async (
   next: NextFunction,
 ) => {
   try {
-    const { sender_id } = req.body;
+    const { sender_id } = req.params;
+
     if (!sender_id) {
-      return next(new AppError("sender_id is not found", 409));
+      return next(new AppError("sender_id is required", 400));
     }
 
     const conversationList = await pool.query(
-      `SELECT *
-FROM (
-    SELECT DISTINCT ON (user_id)
-        CASE
+      `
+      SELECT
+        latest.user_id,
+        latest.message,
+        latest.created_at,
+        latest.chat_id,
+        u.fullname,
+        u.username,
+        u.avatar_secure_id,
+        COALESCE(unread.unread_count, 0) AS unread_count
+
+      FROM (
+        SELECT DISTINCT ON (user_id)
+          CASE
             WHEN sender_id = $1 THEN receiver_id
             ELSE sender_id
-        END AS user_id,
-        message,
-        created_at
-    FROM conversation_history
-    WHERE sender_id = $1 OR receiver_id = $1
-    ORDER BY user_id, created_at DESC
-) AS user_id
-ORDER BY created_at DESC;
+          END AS user_id,
+          message,
+          created_at,
+          chat_id
+        FROM conversation_history
+        WHERE sender_id = $1 OR receiver_id = $1
+        ORDER BY user_id, created_at DESC
+      ) AS latest
+
+      INNER JOIN users u
+        ON u.id = latest.user_id
+
+      LEFT JOIN (
+        SELECT
+          sender_id,
+          COUNT(*) AS unread_count
+        FROM conversation_history
+        WHERE receiver_id = $1
+          AND seen = false
+        GROUP BY sender_id
+      ) AS unread
+        ON unread.sender_id = latest.user_id
+
+      ORDER BY latest.created_at DESC;
       `,
       [sender_id],
     );
 
-    if (conversationList.rows.length < 1) {
-      return next(new AppError("no message from any users", 409));
-    }
+    console.log(conversationList.rows);
 
-    const countMsgNotSeen = await pool.query(
-      `SELECT sender_id,COUNT(*) FROM conversation_history WHERE receiver_id = $1 AND seen = false GROUP BY sender_id`,
-      [sender_id],
-    );
-    console.log(countMsgNotSeen?.rows);
-
-    res.status(201).json({
-      success: "true",
-      message: "All list successfully done",
+    return res.status(200).json({
+      success: true,
+      message: "Conversation list fetched successfully",
       conversationList: conversationList.rows,
     });
   } catch (error) {
@@ -115,14 +135,13 @@ export const getMessage = async (
   next: NextFunction,
 ) => {
   try {
-    const { conversation_id, sender_id } = req.body;
+    const { conversation_id, sender_id } = req.query;
     const client = await pool.connect();
     const currentTime = new Date().toISOString();
 
     if (!conversation_id) {
       return next(new AppError("conversation id not found", 400));
     }
-    console.log("conversation_id:", conversation_id);
 
     let allMsg: any;
     try {
