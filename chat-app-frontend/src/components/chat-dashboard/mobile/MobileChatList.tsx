@@ -8,7 +8,11 @@ type MobileChatListProps = {
   onSelectChat: (chatId: string) => void;
 };
 
-function MobileChatList({ chatList, onSelectChat }: MobileChatListProps) {
+function MobileChatList({
+  chatList,
+  setChatWindowUser,
+  setChatWindowTrigger,
+}: MobileChatListProps) {
   const [search, setSearch] = useState("");
   const [activeFilter, setActiveFilter] = useState<"all" | "unread">("all");
 
@@ -106,7 +110,10 @@ function MobileChatList({ chatList, onSelectChat }: MobileChatListProps) {
                 <button
                   key={chat.user_id}
                   type="button"
-                  onClick={() => onSelectChat(chat.user_id)}
+                  onClick={() => {
+                    setChatWindowUser(chat);
+                    setChatWindowTrigger((prev) => !prev);
+                  }}
                   className="w-full flex items-center gap-3 p-3 bg-white border-2 border-black rounded-xl text-left shadow-[3px_3px_0px_#000] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none transition-all"
                 >
                   {/* AVATAR */}

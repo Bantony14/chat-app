@@ -12,12 +12,14 @@ import { useEffect, useState } from "react";
 import { useUser } from "../context/UserContext";
 import { get_Conversation_List } from "../Api/chatAxios";
 import { useToast } from "../context/ToastContext";
+import NoConversationSelected from "../components/chat-dashboard/desktop/NoConversationSelected";
 
 function ChatDashboard() {
   const { user } = useUser();
 
   const [chatList, setChatList] = useState<ChatUser[]>([]);
   const [chatWindowUser, setChatWindowUser] = useState("");
+  const [chatWindowTrigger, setChatWindowTrigger] = useState(false);
 
   const { showToast } = useToast();
 
@@ -43,25 +45,32 @@ function ChatDashboard() {
     <main className="h-dvh w-full bg-[#FFF9EF] overflow-hidden">
       {/* DESKTOP + TABLET */}
       <div className="hidden md:flex h-full w-full">
-        <Sidebar userDetails={user} />
+        <Sidebar userDetails={chatList} />
 
-        <ChatList chatList={chatList} setChatWindowUser={setChatWindowUser} />
+        <ChatList
+          chatList={chatList}
+          setChatWindowUser={setChatWindowUser}
+          setChatWindowTrigger={setChatWindowTrigger}
+        />
 
-        <ChatWindow chat={chatWindowUser} />
+        {chatWindowUser ? (
+          <ChatWindow chat={chatWindowUser} />
+        ) : (
+          <NoConversationSelected />
+        )}
       </div>
 
       {/* MOBILE */}
       <div className="flex md:hidden flex-col h-full w-full bg-[#FFF9EF]">
-        {chatList.length === 0 ? (
+        {!chatWindowTrigger ? (
           <>
-            <MobileHeader />
+            <MobileHeader profile={user} />
 
             <main className="flex-1 min-h-0 flex flex-col">
               <MobileChatList
                 chatList={chatList}
-                onSelectChat={(chatId) => {
-                  console.log("Selected chat:", chatId);
-                }}
+                setChatWindowUser={setChatWindowUser}
+                setChatWindowTrigger={setChatWindowTrigger}
               />
 
               <MobileBottomNav />
@@ -69,7 +78,10 @@ function ChatDashboard() {
           </>
         ) : (
           <main className="flex-1 min-h-0 flex flex-col">
-            <MobileChatWindow />
+            <MobileChatWindow
+              chat={chatWindowUser}
+              setChatWindowTrigger={setChatWindowTrigger}
+            />
           </main>
         )}
       </div>

@@ -15,7 +15,11 @@ type ChatListProps = {
   chatList: ChatUser[];
 };
 
-function ChatList({ chatList, setChatWindowUser }: ChatListProps) {
+function ChatList({
+  chatList,
+  setChatWindowUser,
+  setChatWindowTrigger,
+}: ChatListProps) {
   const [search, setSearch] = useState("");
   const [activeFilter, setActiveFilter] = useState<"all" | "unread">("all");
   const [selectedChat, setSelectedChat] = useState<string | null>(null);
@@ -142,6 +146,7 @@ function ChatList({ chatList, setChatWindowUser }: ChatListProps) {
                   onClick={() => {
                     setSelectedChat(chat.user_id);
                     setChatWindowUser(chat);
+                    setChatWindowTrigger((prev) => !prev);
                   }}
                   className={`w-full flex items-center gap-3 p-3 rounded-xl border-2 text-left transition-all ${
                     isActive

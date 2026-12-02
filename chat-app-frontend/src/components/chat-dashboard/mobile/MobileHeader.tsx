@@ -1,4 +1,4 @@
-function MobileHeader() {
+function MobileHeader({ profile }) {
   return (
     <header className="flex items-center justify-between px-5 py-4 border-b-[3px] border-black shrink-0 bg-[#FFF9EF]">
       <div className="flex items-center gap-3">
@@ -10,7 +10,7 @@ function MobileHeader() {
       </div>
 
       <img
-        src="https://i.pravatar.cc/150?img=12"
+        src={profile.avatar_secure_id}
         alt="Profile"
         className="w-11 h-11 rounded-full border-[2px] border-black object-cover"
       />

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   MessageCircle,
   Users,
@@ -6,23 +6,45 @@ import {
   UserRound,
   Sparkles,
   ChevronRight,
+  LogOut,
 } from "lucide-react";
 import { useUser } from "../../../context/UserContext";
+import { logoutUser } from "../../../Api/authAxios";
+import { useNavigate } from "react-router-dom";
+import { useToast } from "../../../context/ToastContext";
 
 type NavItem = "chats" | "friends" | "settings";
 
 function Sidebar({ userDetails }: any) {
   const [activeTab, setActiveTab] = useState<NavItem>("chats");
+  const { setUser } = useUser();
+  const navigate = useNavigate();
+  const { showToast } = useToast();
 
-  // Fake profile data for UI preview
+  const handleLogout = async () => {
+    try {
+      const response = await logoutUser();
+      setUser(null);
+      showToast(response.data.message || "Logout successful", "success");
+      navigate("/login", { replace: true });
+    } catch {
+      showToast("Logout failed. Please try again.", "error");
+    }
+  };
 
+  const countUnreadChat = useMemo(() => {
+    const count = userDetails.filter((values) => values.unread_count > 0);
+    return count.length;
+  }, [userDetails]);
+
+  console.log(userDetails, "kwhfeiyfilfliik");
   // Sidebar navigation items
   const navigation = [
     {
       id: "chats" as NavItem,
       label: "Chats",
       icon: MessageCircle,
-      count: 4,
+      count: countUnreadChat || null,
     },
     {
       id: "friends" as NavItem,
@@ -35,8 +57,6 @@ function Sidebar({ userDetails }: any) {
       icon: Settings,
     },
   ];
-
-  console.log(userDetails);
 
   return (
     <aside className="w-[250px] h-dvh shrink-0 bg-[#FFF9EF] border-r-[3px] border-black flex flex-col p-5">
@@ -127,6 +147,15 @@ function Sidebar({ userDetails }: any) {
           </div>
 
           <UserRound size={18} strokeWidth={2.5} />
+        </button>
+
+        <button
+          type="button"
+          onClick={handleLogout}
+          className="w-full flex items-center justify-center gap-2 mt-3 px-4 py-2.5 bg-[#FF806B] border-[2px] border-black rounded-xl font-black text-sm shadow-[3px_3px_0px_#000] hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-[1px_1px_0px_#000] transition-all"
+        >
+          <LogOut size={17} strokeWidth={2.5} />
+          Logout
         </button>
 
         <p className="text-[11px] text-gray-500 font-medium text-center mt-4">

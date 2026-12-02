@@ -243,6 +243,20 @@ export const loginUser = async (
   }
 };
 
+export const logoutUser = (req: Request, res: Response) => {
+  res.clearCookie("accessToken", {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "none",
+    path: "/",
+  });
+
+  res.status(200).json({
+    success: true,
+    message: "Logout successful",
+  });
+};
+
 export const getUser = async (
   req: Request,
   res: Response,

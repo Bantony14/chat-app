@@ -4,6 +4,7 @@ import {
   forgotpassword,
   getUser,
   loginUser,
+  logoutUser,
   sendOtp,
   userCreate,
   verifyOtpController,
@@ -23,6 +24,7 @@ authRouter.post("/send-otp", sendOtp);
 authRouter.post("/verify-otp", verifyOtpController);
 authRouter.post("/user-create", userCreate);
 authRouter.post("/login", loginUser);
+authRouter.post("/logout", logoutUser);
 authRouter.get("/get-user", authenticateUser, getUser);
 authRouter.post("/forgot-password", forgotpassword);
 

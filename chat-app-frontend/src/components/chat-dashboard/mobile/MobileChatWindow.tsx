@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   Phone,
   Video,
@@ -9,27 +10,132 @@ import {
   CheckCheck,
 } from "lucide-react";
 
-function MobileChatWindow() {
+import { get_message } from "../../../Api/chatAxios";
+import { useUser } from "../../../context/UserContext";
+
+// ================= TYPES =================
+
+type Message = {
+  sender_id: string;
+  message: string;
+  created_at: string;
+  seen: boolean;
+  seen_at: string | null;
+};
+
+type ChatWindowProps = {
+  chat: {
+    chat_id: string;
+    fullname: string;
+    avatar_secure_id: string;
+  };
+};
+
+// ================= MOBILE CHAT WINDOW =================
+
+function MobileChatWindow({ chat, setChatWindowTrigger }: ChatWindowProps) {
+  const { user } = useUser();
+
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [message, setMessage] = useState("");
+  const [isLoading, setIsLoading] = useState(true);
+
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  // ================= FETCH MESSAGES =================
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const fetchMessages = async () => {
+      try {
+        setIsLoading(true);
+        setMessages([]);
+
+        const response = await get_message(chat.chat_id, user?.id);
+
+        if (isMounted && response.data.success) {
+          setMessages(response.data.allMsg || []);
+        }
+      } catch (error) {
+        console.error("Failed to fetch messages:", error);
+      } finally {
+        if (isMounted) {
+          setIsLoading(false);
+        }
+      }
+    };
+
+    if (chat.chat_id && user?.id) {
+      fetchMessages();
+    }
+
+    return () => {
+      isMounted = false;
+    };
+  }, [chat.chat_id, user?.id]);
+
+  // ================= SCROLL TO LATEST MESSAGE =================
+
+  useEffect(() => {
+    if (!isLoading) {
+      messagesEndRef.current?.scrollIntoView({
+        behavior: "smooth",
+      });
+    }
+  }, [messages, isLoading]);
+
+  // ================= SEND MESSAGE (UI ONLY) =================
+
+  const handleSendMessage = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+
+    const trimmedMessage = message.trim();
+
+    if (!trimmedMessage || !user?.id) return;
+
+    const newMessage: Message = {
+      sender_id: user.id,
+      message: trimmedMessage,
+      created_at: new Date().toISOString(),
+      seen: false,
+      seen_at: null,
+    };
+
+    setMessages((prev) => [...prev, newMessage]);
+    setMessage("");
+  };
+
+  // ================= FORMAT TIME =================
+
+  const formatTime = (date: string) => {
+    return new Date(date).toLocaleTimeString("en-IN", {
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  };
+
   return (
     <section className="flex flex-col flex-1 min-w-0 h-full bg-[#FFF9EF]">
       {/* ================= CHAT HEADER ================= */}
 
       <header className="h-[76px] shrink-0 flex items-center justify-between px-4 md:px-6 bg-white border-b-[3px] border-black">
-        {/* User Info */}
         <div className="flex items-center gap-3 min-w-0">
-          {/* Mobile Back Button */}
           <button
             type="button"
             aria-label="Back to chats"
             className="md:hidden w-9 h-9 shrink-0 flex items-center justify-center border-2 border-black rounded-lg hover:bg-[#C5F46A] transition-colors"
+            onClick={() => {
+              setChatWindowTrigger((prev) => !prev);
+            }}
           >
             <ArrowLeft size={20} />
           </button>
 
           <div className="relative shrink-0">
             <img
-              src="https://i.pravatar.cc/150?img=47"
-              alt="Olivia Smith"
+              src={chat.avatar_secure_id}
+              alt={chat.fullname}
               className="w-11 h-11 rounded-full border-2 border-black object-cover"
             />
 
@@ -38,14 +144,11 @@ function MobileChatWindow() {
 
           <div className="min-w-0">
             <h2 className="font-black text-sm md:text-base truncate">
-              Olivia Smith
+              {chat.fullname}
             </h2>
-
-            <p className="text-xs text-green-600 font-semibold">Online</p>
           </div>
         </div>
 
-        {/* Header Actions */}
         <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
@@ -76,7 +179,6 @@ function MobileChatWindow() {
       {/* ================= MESSAGE AREA ================= */}
 
       <main className="flex-1 min-h-0 overflow-y-auto chat-scrollbar px-4 md:px-8 py-6">
-        {/* Date Separator */}
         <div className="flex items-center justify-center mb-7">
           <span className="px-4 py-1.5 bg-white border-2 border-black rounded-full text-[10px] font-black tracking-wider">
             TODAY
@@ -84,113 +186,90 @@ function MobileChatWindow() {
         </div>
 
         <div className="max-w-4xl mx-auto flex flex-col gap-5">
-          {/* Incoming Message */}
-          <div className="flex items-end gap-2 max-w-[85%] md:max-w-[70%]">
-            <img
-              src="https://i.pravatar.cc/150?img=47"
-              alt=""
-              className="w-7 h-7 rounded-full border-2 border-black object-cover shrink-0"
-            />
+          {isLoading
+            ? Array.from({ length: 6 }).map((_, index) => (
+                <div
+                  key={index}
+                  className={`flex ${
+                    index % 2 === 0 ? "justify-start" : "justify-end"
+                  }`}
+                >
+                  <div
+                    className={`h-12 rounded-2xl animate-pulse border-2 border-black/10 ${
+                      index % 2 === 0 ? "w-48 bg-white" : "w-56 bg-[#C5F46A]/50"
+                    }`}
+                  />
+                </div>
+              ))
+            : messages.map((msg, index) => {
+                const isMine = msg.sender_id === user?.id;
 
-            <div>
-              <div className="bg-white border-2 border-black rounded-2xl rounded-bl-sm px-4 py-3 shadow-[3px_3px_0px_#000]">
-                <p className="text-sm font-medium leading-relaxed">
-                  Hey! How are you doing today? 😊
-                </p>
-              </div>
+                return (
+                  <div
+                    key={`${msg.sender_id}-${msg.created_at}-${index}`}
+                    className={`flex ${
+                      isMine ? "justify-end" : "justify-start"
+                    }`}
+                  >
+                    {!isMine && (
+                      <div className="flex items-end gap-2 max-w-[85%] md:max-w-[70%]">
+                        <img
+                          src={chat.avatar_secure_id}
+                          alt=""
+                          className="w-7 h-7 rounded-full border-2 border-black object-cover shrink-0"
+                        />
 
-              <p className="text-[10px] font-semibold text-gray-500 mt-2 ml-1">
-                10:30 AM
-              </p>
-            </div>
-          </div>
+                        <div>
+                          <div className="bg-white border-2 border-black rounded-2xl rounded-bl-sm px-4 py-3 shadow-[3px_3px_0px_#000]">
+                            <p className="text-sm font-medium leading-relaxed break-words">
+                              {msg.message}
+                            </p>
+                          </div>
 
-          {/* Outgoing Message */}
-          <div className="flex justify-end">
-            <div className="max-w-[85%] md:max-w-[70%]">
-              <div className="bg-[#C5F46A] border-2 border-black rounded-2xl rounded-br-sm px-4 py-3 shadow-[3px_3px_0px_#000]">
-                <p className="text-sm font-semibold leading-relaxed">
-                  Hey Olivia! I'm doing great. What about you?
-                </p>
-              </div>
+                          <p className="text-[10px] font-semibold text-gray-500 mt-2 ml-1">
+                            {formatTime(msg.created_at)}
+                          </p>
+                        </div>
+                      </div>
+                    )}
 
-              <div className="flex items-center justify-end gap-1 mt-2 mr-1">
-                <span className="text-[10px] font-semibold text-gray-500">
-                  10:32 AM
-                </span>
-                <CheckCheck size={14} className="text-blue-600" />
-              </div>
-            </div>
-          </div>
+                    {isMine && (
+                      <div className="max-w-[85%] md:max-w-[70%]">
+                        <div className="bg-[#C5F46A] border-2 border-black rounded-2xl rounded-br-sm px-4 py-3 shadow-[3px_3px_0px_#000]">
+                          <p className="text-sm font-semibold leading-relaxed break-words">
+                            {msg.message}
+                          </p>
+                        </div>
 
-          {/* Incoming Message */}
-          <div className="flex items-end gap-2 max-w-[85%] md:max-w-[70%]">
-            <img
-              src="https://i.pravatar.cc/150?img=47"
-              alt=""
-              className="w-7 h-7 rounded-full border-2 border-black object-cover shrink-0"
-            />
+                        <div className="flex items-center justify-end gap-1 mt-2 mr-1">
+                          <span className="text-[10px] font-semibold text-gray-500">
+                            {formatTime(msg.created_at)}
+                          </span>
 
-            <div>
-              <div className="bg-white border-2 border-black rounded-2xl rounded-bl-sm px-4 py-3 shadow-[3px_3px_0px_#000]">
-                <p className="text-sm font-medium leading-relaxed">
-                  I'm good too! Actually, I wanted to discuss something with
-                  you.
-                </p>
-              </div>
+                          <CheckCheck
+                            size={14}
+                            className={
+                              msg.seen ? "text-blue-600" : "text-gray-400"
+                            }
+                          />
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
 
-              <p className="text-[10px] font-semibold text-gray-500 mt-2 ml-1">
-                10:34 AM
-              </p>
-            </div>
-          </div>
-
-          {/* Outgoing Message */}
-          <div className="flex justify-end">
-            <div className="max-w-[85%] md:max-w-[70%]">
-              <div className="bg-[#C5F46A] border-2 border-black rounded-2xl rounded-br-sm px-4 py-3 shadow-[3px_3px_0px_#000]">
-                <p className="text-sm font-semibold leading-relaxed">
-                  Sure! Tell me, I'm listening.
-                </p>
-              </div>
-
-              <div className="flex items-center justify-end gap-1 mt-2 mr-1">
-                <span className="text-[10px] font-semibold text-gray-500">
-                  10:35 AM
-                </span>
-                <CheckCheck size={14} className="text-blue-600" />
-              </div>
-            </div>
-          </div>
-
-          {/* Incoming Message */}
-          <div className="flex items-end gap-2 max-w-[85%] md:max-w-[70%]">
-            <img
-              src="https://i.pravatar.cc/150?img=47"
-              alt=""
-              className="w-7 h-7 rounded-full border-2 border-black object-cover shrink-0"
-            />
-
-            <div>
-              <div className="bg-white border-2 border-black rounded-2xl rounded-bl-sm px-4 py-3 shadow-[3px_3px_0px_#000]">
-                <p className="text-sm font-medium leading-relaxed">
-                  That sounds like a great idea! Let's plan it together.
-                </p>
-              </div>
-
-              <p className="text-[10px] font-semibold text-gray-500 mt-2 ml-1">
-                10:36 AM
-              </p>
-            </div>
-          </div>
+          <div ref={messagesEndRef} />
         </div>
       </main>
 
       {/* ================= MESSAGE COMPOSER ================= */}
 
       <footer className="shrink-0 bg-white border-t-[3px] border-black px-3 md:px-6 py-3">
-        <div className="max-w-4xl mx-auto flex items-center gap-2 md:gap-3">
-          {/* Attachment */}
+        <form
+          onSubmit={handleSendMessage}
+          className="max-w-4xl mx-auto flex items-center gap-2 md:gap-3"
+        >
           <button
             type="button"
             aria-label="Attach file"
@@ -199,10 +278,11 @@ function MobileChatWindow() {
             <Paperclip size={19} />
           </button>
 
-          {/* Message Input */}
           <div className="flex-1 min-w-0 flex items-center gap-2 px-3 bg-[#FFF9EF] border-2 border-black rounded-xl h-11">
             <input
               type="text"
+              value={message}
+              onChange={(e) => setMessage(e.target.value)}
               placeholder="Write a message..."
               className="w-full min-w-0 bg-transparent outline-none text-sm font-medium placeholder:text-gray-500"
             />
@@ -216,15 +296,15 @@ function MobileChatWindow() {
             </button>
           </div>
 
-          {/* Send Button */}
           <button
-            type="button"
+            type="submit"
+            disabled={!message.trim()}
             aria-label="Send message"
-            className="w-11 h-11 shrink-0 flex items-center justify-center bg-[#C5F46A] border-2 border-black rounded-xl shadow-[3px_3px_0px_#000] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none transition-all"
+            className="w-11 h-11 shrink-0 flex items-center justify-center bg-[#C5F46A] border-2 border-black rounded-xl shadow-[3px_3px_0px_#000] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none disabled:opacity-50 disabled:cursor-not-allowed transition-all"
           >
             <Send size={19} strokeWidth={2.5} />
           </button>
-        </div>
+        </form>
       </footer>
     </section>
   );
