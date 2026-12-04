@@ -1,7 +1,8 @@
 import type { Response, Request, NextFunction } from "express";
 import pool from "../config/db.connect.js";
 import { AppError } from "../utlis/AppError.js";
-import { compare } from "bcrypt";
+import { io } from "../server.js";
+import redisClient from "../config/redis.js";
 
 export const sendMessage = async (
   req: Request,
@@ -9,7 +10,9 @@ export const sendMessage = async (
   next: NextFunction,
 ) => {
   try {
-    const { sender_id, receiver_id, message } = req.body;
+    const { receiver_id, message } = req.body;
+
+    const sender_id = req.user?.userId;
 
     // Finding conversation data
     const findConversationId = await pool.query(
@@ -43,13 +46,19 @@ export const sendMessage = async (
     }
 
     // Sending message
-    await pool.query(
+    const savedMessage = await pool.query(
       `INSERT INTO conversation_history
-       (chat_id, sender_id, receiver_id, message)
-       VALUES ($1, $2, $3, $4)
-       RETURNING *`,
+   (chat_id, sender_id, receiver_id, message)
+   VALUES ($1, $2, $3, $4)
+   RETURNING *`,
       [conversationId, sender_id, receiver_id, message],
     );
+
+    const receiverSocketId = await redisClient.sMembers(
+      `user_socket_ids:${receiver_id}`,
+    );
+
+    io.to(receiverSocketId).emit("recieveMessage", savedMessage?.rows[0]);
 
     res.status(200).json({
       success: true,
