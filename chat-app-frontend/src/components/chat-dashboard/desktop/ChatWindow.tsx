@@ -10,7 +10,7 @@ import {
   CheckCheck,
 } from "lucide-react";
 
-import { get_message } from "../../../Api/chatAxios";
+import { get_message, send_message } from "../../../Api/chatAxios";
 import { useUser } from "../../../context/UserContext";
 
 // ================= TYPES =================
@@ -35,6 +35,7 @@ function ChatWindow({ chat }: ChatWindowProps) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [message, setMessage] = useState("");
   const [isLoading, setIsLoading] = useState(true);
+  const [isSending, setIsSending] = useState(false);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
@@ -113,23 +114,37 @@ function ChatWindow({ chat }: ChatWindowProps) {
 
   // ================= SEND MESSAGE (UI ONLY) =================
 
-  const handleSendMessage = (e: FormEvent<HTMLFormElement>) => {
+  const handleSendMessage = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+
+    const newMessage = {
+      created_at: new Date().toISOString(),
+      message: message,
+      seen: false,
+      seen_at: new Date().toISOString(),
+      sender_id: user?.id,
+    };
+
+    if (isSending) return;
 
     const trimmedMessage = message.trim();
 
-    if (!trimmedMessage || !user?.id) return;
+    if (!trimmedMessage || !chat?.user_id || !user?.id) return;
 
-    const newMessage: Message = {
-      sender_id: user.id,
-      message: trimmedMessage,
-      created_at: new Date().toISOString(),
-      seen: false,
-      seen_at: null,
-    };
+    try {
+      setIsSending(true);
 
-    setMessages((prev) => [...prev, newMessage]);
-    setMessage("");
+      const response = await send_message(chat.user_id, trimmedMessage);
+
+      if (response.data.success) {
+        setMessage("");
+        setMessages((prev) => [...prev, newMessage]);
+      }
+    } catch (error) {
+      console.error("Failed to send message:", error);
+    } finally {
+      setIsSending(false);
+    }
   };
 
   // ================= FORMAT TIME =================
