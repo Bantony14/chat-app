@@ -9,8 +9,8 @@ import { useUser } from "./context/UserContext";
 import FullScreenLoader from "./components/FullScreenLoader";
 import LoginProtection from "./routeProtection/LoginProtection";
 import ChatDashProtection from "./routeProtection/ChatDashProtection";
-import socket from "./socket/socket.config";
-import SocketProvider from "./Api/SocketProvider";
+
+import { SocketProvider } from "./context/SocketProvider";
 
 function App() {
   const { user, loading } = useUser();

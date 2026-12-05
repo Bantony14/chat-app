@@ -14,6 +14,10 @@ export const sendMessage = async (
 
     const sender_id = req.user?.userId;
 
+    console.log("receiver_id", receiver_id);
+    console.log("sender_id", sender_id);
+    console.log("message", message);
+
     // Finding conversation data
     const findConversationId = await pool.query(
       `SELECT *
@@ -58,7 +62,11 @@ export const sendMessage = async (
       `user_socket_ids:${receiver_id}`,
     );
 
-    io.to(receiverSocketId).emit("recieveMessage", savedMessage?.rows[0]);
+    console.log("receiverSocketId :", receiverSocketId);
+
+    for (const socketId of receiverSocketId) {
+      io.to(socketId).emit("receiveMessage", savedMessage?.rows[0]);
+    }
 
     res.status(200).json({
       success: true,

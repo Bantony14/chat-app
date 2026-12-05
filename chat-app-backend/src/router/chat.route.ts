@@ -8,7 +8,7 @@ import {
 
 const chatRouter = express.Router();
 
-chatRouter.post("/send-message", sendMessage);
+chatRouter.post("/send-message", authenticateUser, sendMessage);
 chatRouter.get("/get-conversation-list/:sender_id", getConversationList);
 chatRouter.get("/get-message", getMessage);
 

@@ -12,6 +12,7 @@ import {
 
 import { get_message, send_message } from "../../../Api/chatAxios";
 import { useUser } from "../../../context/UserContext";
+import { useSocket } from "../../../context/SocketProvider";
 
 // ================= TYPES =================
 
@@ -31,9 +32,10 @@ type ChatWindowProps = {
 
 function ChatWindow({ chat }: ChatWindowProps) {
   const { user } = useUser();
+  const { socket } = useSocket();
 
   const [messages, setMessages] = useState<Message[]>([]);
-  const [message, setMessage] = useState("");
+  const [typeMessage, setTypeMessage] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [isSending, setIsSending] = useState(false);
 
@@ -119,7 +121,7 @@ function ChatWindow({ chat }: ChatWindowProps) {
 
     const newMessage = {
       created_at: new Date().toISOString(),
-      message: message,
+      message: typeMessage,
       seen: false,
       seen_at: new Date().toISOString(),
       sender_id: user?.id,
@@ -127,7 +129,7 @@ function ChatWindow({ chat }: ChatWindowProps) {
 
     if (isSending) return;
 
-    const trimmedMessage = message.trim();
+    const trimmedMessage = typeMessage.trim();
 
     if (!trimmedMessage || !chat?.user_id || !user?.id) return;
 
@@ -137,7 +139,7 @@ function ChatWindow({ chat }: ChatWindowProps) {
       const response = await send_message(chat.user_id, trimmedMessage);
 
       if (response.data.success) {
-        setMessage("");
+        setTypeMessage("");
         setMessages((prev) => [...prev, newMessage]);
       }
     } catch (error) {
@@ -147,6 +149,20 @@ function ChatWindow({ chat }: ChatWindowProps) {
     }
   };
 
+  // ===================== getting message from socket Which is live messaging ===================
+  useEffect(() => {
+    const handleMessage = (data) => {
+      console.log("socket receiver on start ");
+      setMessages((prev) => [...prev, data]);
+      console.log("socket message : ", data);
+    };
+
+    socket.on("receiveMessage", handleMessage);
+
+    return () => {
+      socket.off("recieveMessage", handleMessage);
+    };
+  }, []);
   // ================= FORMAT TIME =================
 
   const formatTime = (date: string) => {
@@ -312,8 +328,8 @@ function ChatWindow({ chat }: ChatWindowProps) {
           <div className="flex-1 min-w-0 relative">
             <input
               type="text"
-              value={message}
-              onChange={(e) => setMessage(e.target.value)}
+              value={typeMessage}
+              onChange={(e) => setTypeMessage(e.target.value)}
               placeholder="Write a message..."
               className="w-full h-12 sm:h-14 bg-[#FFF9EF] border-2 border-black rounded-xl px-4 pr-11 text-sm sm:text-base font-medium outline-none shadow-[3px_3px_0px_#000] focus:shadow-[1px_1px_0px_#000] transition-all"
             />
@@ -326,7 +342,7 @@ function ChatWindow({ chat }: ChatWindowProps) {
 
           <button
             type="submit"
-            disabled={!message.trim()}
+            disabled={!typeMessage.trim()}
             aria-label="Send message"
             className="w-12 h-12 sm:w-14 sm:h-14 shrink-0 flex items-center justify-center bg-[#C5F46A] border-[2px] border-black rounded-xl shadow-[3px_3px_0px_#000] hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-[1px_1px_0px_#000] disabled:opacity-50 disabled:cursor-not-allowed transition-all"
           >
